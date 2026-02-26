@@ -34,7 +34,7 @@ pub async fn run_from_config(
 
     if config.tests.len() > 1 {
         // Multi-protocol: run all tests concurrently
-        multi::run_multi(&config.tests).await
+        multi::run_multi(&config.tests, quit_manually).await
     } else {
         let test = &config.tests[0];
         run_single_test(test, quit_manually).await

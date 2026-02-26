@@ -10,13 +10,13 @@ use crate::config::schema::{parse_duration_string, TestConfig};
 use crate::hooks;
 
 /// Run multiple tests concurrently via tokio::JoinSet.
-pub async fn run_multi(tests: &[TestConfig]) -> anyhow::Result<()> {
+pub async fn run_multi(tests: &[TestConfig], quit_manually: bool) -> anyhow::Result<()> {
     if tests.is_empty() {
         anyhow::bail!("No tests to run");
     }
 
     if tests.len() == 1 {
-        return run_one(&tests[0]).await;
+        return run_one(&tests[0], quit_manually).await;
     }
 
     tracing::info!(
@@ -30,7 +30,7 @@ pub async fn run_multi(tests: &[TestConfig]) -> anyhow::Result<()> {
     for test in tests.iter().cloned() {
         join_set.spawn(async move {
             let name = test.name.clone();
-            match run_one(&test).await {
+            match run_one(&test, quit_manually).await {
                 Ok(()) => {
                     tracing::info!(name = %name, "Test completed");
                     Ok(name)
@@ -60,7 +60,7 @@ pub async fn run_multi(tests: &[TestConfig]) -> anyhow::Result<()> {
     Ok(())
 }
 
-async fn run_one(test: &TestConfig) -> anyhow::Result<()> {
+async fn run_one(test: &TestConfig, quit_manually: bool) -> anyhow::Result<()> {
     tracing::info!(name = %test.name, protocol = ?test.protocol, "Starting test");
 
     // Run pre-test hooks
@@ -74,7 +74,7 @@ async fn run_one(test: &TestConfig) -> anyhow::Result<()> {
     let assertion_stats = callbacks.assertion_stats.clone();
 
     let suite = DynamicBenchSuite { callbacks };
-    let bench_cli = build_bench_cli_quiet(test)?;
+    let bench_cli = build_bench_cli_quiet(test, quit_manually)?;
     rlt::cli::run(bench_cli, suite).await?;
 
     // Print assertion report
@@ -93,10 +93,14 @@ async fn run_one(test: &TestConfig) -> anyhow::Result<()> {
 }
 
 /// Build BenchCli in quiet mode for multi-test (no TUI).
-fn build_bench_cli_quiet(test: &TestConfig) -> anyhow::Result<BenchCli> {
+fn build_bench_cli_quiet(test: &TestConfig, quit_manually: bool) -> anyhow::Result<BenchCli> {
     use clap::Parser;
 
     let mut args: Vec<String> = vec!["rloadmeter".to_string()];
+
+    if quit_manually {
+        args.push("--quit-manually".to_string());
+    }
 
     args.push("-c".to_string());
     args.push(test.concurrency.to_string());
