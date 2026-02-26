@@ -20,10 +20,9 @@ use crate::config::schema::{AssertionFailureAction, ProtocolType, TestConfig};
 pub type ErasedWorkerState = Box<dyn Any + Send>;
 
 type SetupFn = dyn Fn(u32) -> BoxFuture<'static, Result<ErasedWorkerState>> + Send + Sync;
-type ExecuteFn =
-    dyn for<'a> Fn(&'a mut ErasedWorkerState, IterInfo) -> BoxFuture<'a, Result<IterReport>>
-        + Send
-        + Sync;
+type ExecuteFn = dyn for<'a> Fn(&'a mut ErasedWorkerState, IterInfo) -> BoxFuture<'a, Result<IterReport>>
+    + Send
+    + Sync;
 type TeardownFn = dyn Fn(ErasedWorkerState) -> BoxFuture<'static, Result<()>> + Send + Sync;
 
 /// Callbacks that erase the concrete ProtocolAdapter type.
