@@ -1,0 +1,19 @@
+[[test]]
+name = "jsonplaceholder-tui-demo"
+protocol = "http"
+concurrency = 4
+duration = "15s"
+warmup = 2
+
+[test.http]
+method = "GET"
+url = "https://jsonplaceholder.typicode.com/posts/{{worker_seq}}"
+headers = { "Accept" = "application/json" }
+timeout = "10s"
+
+[[test.assertions]]
+type = "status_code_equals"
+value = 200
+
+[[test.assertions]]
+type = "body_is_valid_json"

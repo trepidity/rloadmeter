@@ -24,12 +24,7 @@ impl BenchSuite for DynamicBenchSuite {
         state: &mut Self::WorkerState,
         info: &IterInfo,
     ) -> Result<IterReport> {
-        // Take ownership of state temporarily for the callback,
-        // then put it back. Use a placeholder Box<()>.
-        let taken = std::mem::replace(state, Box::new(()));
-        let (returned_state, report) = (self.callbacks.execute)(taken, info.clone()).await?;
-        *state = returned_state;
-        Ok(report)
+        (self.callbacks.execute)(state, info.clone()).await
     }
 
     async fn teardown(self, state: Self::WorkerState, _info: IterInfo) -> Result<()> {

@@ -20,9 +20,10 @@ use crate::config::schema::{AssertionFailureAction, ProtocolType, TestConfig};
 pub type ErasedWorkerState = Box<dyn Any + Send>;
 
 type SetupFn = dyn Fn(u32) -> BoxFuture<'static, Result<ErasedWorkerState>> + Send + Sync;
-type ExecuteFn = dyn Fn(ErasedWorkerState, IterInfo) -> BoxFuture<'static, Result<(ErasedWorkerState, IterReport)>>
-    + Send
-    + Sync;
+type ExecuteFn =
+    dyn for<'a> Fn(&'a mut ErasedWorkerState, IterInfo) -> BoxFuture<'a, Result<IterReport>>
+        + Send
+        + Sync;
 type TeardownFn = dyn Fn(ErasedWorkerState) -> BoxFuture<'static, Result<()>> + Send + Sync;
 
 /// Callbacks that erase the concrete ProtocolAdapter type.
@@ -126,11 +127,11 @@ fn erase_adapter<A: ProtocolAdapter>(
             let assertions = exec_assertions.clone();
             let stats = exec_stats.clone();
             Box::pin(async move {
-                let mut state = *erased_state
-                    .downcast::<A::WorkerState>()
-                    .map_err(|_| anyhow::anyhow!("Worker state type mismatch"))?;
+                let state = erased_state
+                    .downcast_mut::<A::WorkerState>()
+                    .ok_or_else(|| anyhow::anyhow!("Worker state type mismatch"))?;
 
-                let result = a.execute(&mut state, &info).await?;
+                let result = a.execute(state, &info).await?;
 
                 let status = match (&assertions, &result.response_data) {
                     // Assertions configured + response data available
@@ -168,13 +169,12 @@ fn erase_adapter<A: ProtocolAdapter>(
                     (_, None) => Status::success(0),
                 };
 
-                let report = IterReport {
+                Ok(IterReport {
                     duration: result.duration,
                     status,
                     bytes: result.bytes,
                     items: result.items,
-                };
-                Ok((Box::new(state) as ErasedWorkerState, report))
+                })
             })
         }),
         teardown: Arc::new(move |erased_state| {
