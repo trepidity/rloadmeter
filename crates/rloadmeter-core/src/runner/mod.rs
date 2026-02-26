@@ -19,6 +19,7 @@ use suite::DynamicBenchSuite;
 pub async fn run_from_config(
     config_path: &Path,
     vault_password: Option<&str>,
+    quit_manually: bool,
 ) -> anyhow::Result<()> {
     let mut config = load_config(config_path)?;
 
@@ -36,12 +37,12 @@ pub async fn run_from_config(
         multi::run_multi(&config.tests).await
     } else {
         let test = &config.tests[0];
-        run_single_test(test).await
+        run_single_test(test, quit_manually).await
     }
 }
 
 /// Run a single test definition.
-async fn run_single_test(test: &TestConfig) -> anyhow::Result<()> {
+async fn run_single_test(test: &TestConfig, quit_manually: bool) -> anyhow::Result<()> {
     tracing::info!(name = %test.name, protocol = ?test.protocol, "Starting load test");
 
     // Run pre-test hooks
@@ -67,7 +68,7 @@ async fn run_single_test(test: &TestConfig) -> anyhow::Result<()> {
     }
 
     let suite = DynamicBenchSuite { callbacks };
-    let bench_cli = build_bench_cli(test)?;
+    let bench_cli = build_bench_cli(test, quit_manually)?;
     rlt::cli::run(bench_cli, suite).await?;
 
     // Print assertion report after rlt finishes
@@ -115,10 +116,14 @@ fn load_vault_if_needed(
 }
 
 /// Build rlt's BenchCli from our TOML test configuration.
-fn build_bench_cli(test: &TestConfig) -> anyhow::Result<BenchCli> {
+fn build_bench_cli(test: &TestConfig, quit_manually: bool) -> anyhow::Result<BenchCli> {
     use clap::Parser;
 
     let mut args: Vec<String> = vec!["rloadmeter".to_string()];
+
+    if quit_manually {
+        args.push("--quit-manually".to_string());
+    }
 
     args.push("-c".to_string());
     args.push(test.concurrency.to_string());
