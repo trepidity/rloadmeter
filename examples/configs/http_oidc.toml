@@ -1,0 +1,34 @@
+[[test]]
+name = "api-oidc"
+protocol = "http"
+concurrency = 100
+duration = "5m"
+rate = 500
+
+[test.auth]
+type = "oidc"
+token_url = "https://auth.example.com/oauth/token"
+client_id = "loadtest-client"
+client_secret = "@vault:oidc_secret"
+scopes = ["read", "write"]
+flow = "client_credentials"
+token_refresh_buffer = "30s"
+
+[test.http]
+method = "POST"
+url = "https://api.example.com/v2/data"
+headers = { "Content-Type" = "application/json" }
+body = '{"query": "load_test", "page": 1}'
+timeout = "15s"
+
+[[test.assertions]]
+type = "status_code_in_range"
+min = 200
+max = 299
+
+[[test.assertions]]
+type = "body_is_valid_json"
+
+[[test.assertions]]
+type = "response_time_lt"
+value = "2s"

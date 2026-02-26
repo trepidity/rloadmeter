@@ -1,0 +1,12 @@
+[[test]]
+name = "simple-http-get"
+protocol = "http"
+concurrency = 10
+duration = "10s"
+warmup = 5
+
+[test.http]
+method = "GET"
+url = "https://httpbin.org/get"
+headers = { "Accept" = "application/json" }
+timeout = "10s"

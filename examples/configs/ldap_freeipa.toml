@@ -1,0 +1,73 @@
+# LDAP test against FreeIPA public demo server
+
+[global]
+vault_file = "examples/configs/rloadmeter.vault"
+
+# Test 1: Search for the employee user and verify attributes
+[[test]]
+name = "ldap-employee-lookup"
+protocol = "ldap"
+concurrency = 1
+iterations = 5
+
+[test.auth]
+type = "basic"
+username = "uid=admin,cn=users,cn=accounts,dc=demo1,dc=freeipa,dc=org"
+password = "@vault:ldap_password"
+
+[test.ldap]
+url = "ldap://ipa.demo1.freeipa.org"
+operation = "search"
+base_dn = "dc=demo1,dc=freeipa,dc=org"
+filter = "(uid=employee)"
+scope = "subtree"
+attributes = ["uid", "gidNumber", "cn", "mail"]
+
+[test.assertion_options]
+mode = "all"
+on_failure = "record"
+
+[[test.assertions]]
+type = "ldap_contains_dn"
+value = "uid=employee,cn=users,cn=accounts,dc=demo1,dc=freeipa,dc=org"
+
+[[test.assertions]]
+type = "ldap_attribute_contains"
+attribute = "gidNumber"
+value = "1142400004"
+
+[[test.assertions]]
+type = "response_time_lt"
+value = "5s"
+
+# Test 2: Search for users with givenName starting with "test"
+[[test]]
+name = "ldap-givenname-search"
+protocol = "ldap"
+concurrency = 1
+iterations = 5
+
+[test.auth]
+type = "basic"
+username = "uid=admin,cn=users,cn=accounts,dc=demo1,dc=freeipa,dc=org"
+password = "@vault:ldap_password"
+
+[test.ldap]
+url = "ldap://ipa.demo1.freeipa.org"
+operation = "search"
+base_dn = "dc=demo1,dc=freeipa,dc=org"
+filter = "(givenName=test*)"
+scope = "subtree"
+attributes = ["uid", "givenName", "cn"]
+
+[test.assertion_options]
+mode = "all"
+on_failure = "record"
+
+[[test.assertions]]
+type = "ldap_min_entries"
+value = 4
+
+[[test.assertions]]
+type = "response_time_lt"
+value = "5s"

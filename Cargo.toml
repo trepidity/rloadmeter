@@ -1,0 +1,42 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/rloadmeter-core",
+    "crates/rloadmeter-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+rlt = "0.5"
+tokio = { version = "1", features = ["full"] }
+async-trait = "0.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+clap = { version = "4", features = ["derive"] }
+reqwest = { version = "0.12", features = ["json", "rustls-tls", "cookies"], default-features = false }
+anyhow = "1"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+humantime = "2"
+futures = "0.3"
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1", features = ["v4"] }
+serde_json_path = "0.7"
+parking_lot = "0.12"
+regex = "1"
+oauth2 = { version = "5", features = ["reqwest"] }
+base64 = "0.22"
+ldap3 = { version = "0.12", default-features = false, features = ["tls-rustls-ring"] }
+aes-gcm = "0.10"
+argon2 = "0.5"
+rpassword = "7"
+rand = "0.8"
+tempfile = "3"
+scraper = "0.22"
+handlebars = "6"

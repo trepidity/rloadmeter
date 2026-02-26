@@ -1,0 +1,23 @@
+[[test]]
+name = "api-basic-auth"
+protocol = "http"
+concurrency = 2
+iterations = 10
+
+[test.auth]
+type = "basic"
+username = "loadtest-user"
+password = "loadtest-pass"
+
+[test.http]
+method = "GET"
+url = "https://httpbin.org/basic-auth/loadtest-user/loadtest-pass"
+headers = { "Accept" = "application/json" }
+timeout = "10s"
+
+[[test.assertions]]
+type = "status_code_equals"
+value = 200
+
+[[test.assertions]]
+type = "body_is_valid_json"

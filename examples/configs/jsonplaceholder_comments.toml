@@ -1,0 +1,84 @@
+[[test]]
+name = "jsonplaceholder-comments"
+protocol = "http"
+concurrency = 2
+iterations = 20
+
+[test.http]
+method = "GET"
+url = "https://jsonplaceholder.typicode.com/comments?postId=1"
+headers = { "Accept" = "application/json" }
+timeout = "10s"
+
+[test.assertion_options]
+mode = "all"
+on_failure = "record"
+
+[[test.assertions]]
+type = "status_code_equals"
+value = 200
+
+[[test.assertions]]
+type = "header_contains"
+header = "Content-Type"
+value = "application/json"
+
+[[test.assertions]]
+type = "body_is_valid_json"
+
+# Verify first comment fields
+[[test.assertions]]
+type = "json_path_equals"
+path = "$[0].postId"
+value = 1
+
+[[test.assertions]]
+type = "json_path_equals"
+path = "$[0].id"
+value = 1
+
+[[test.assertions]]
+type = "json_path_equals"
+path = "$[0].name"
+value = "id labore ex et quam laborum"
+
+[[test.assertions]]
+type = "json_path_equals"
+path = "$[0].email"
+value = "Eliseo@gardner.biz"
+
+# Verify all 5 comment emails are present
+[[test.assertions]]
+type = "body_contains"
+value = "Eliseo@gardner.biz"
+
+[[test.assertions]]
+type = "body_contains"
+value = "Jayne_Kuhic@sydney.com"
+
+[[test.assertions]]
+type = "body_contains"
+value = "Nikita@garfield.biz"
+
+[[test.assertions]]
+type = "body_contains"
+value = "Lew@alysha.tv"
+
+[[test.assertions]]
+type = "body_contains"
+value = "Hayden@althea.biz"
+
+# Verify last comment
+[[test.assertions]]
+type = "json_path_equals"
+path = "$[4].id"
+value = 5
+
+[[test.assertions]]
+type = "json_path_equals"
+path = "$[4].name"
+value = "vero eaque aliquid doloribus et culpa"
+
+[[test.assertions]]
+type = "response_time_lt"
+value = "5s"

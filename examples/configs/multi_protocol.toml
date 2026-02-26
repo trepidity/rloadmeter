@@ -1,0 +1,45 @@
+# Multi-protocol example: HTTP + LDAP tests run concurrently
+
+[[test]]
+name = "api-health"
+protocol = "http"
+concurrency = 20
+duration = "60s"
+
+[test.http]
+method = "GET"
+url = "https://api.example.com/health"
+headers = { "Accept" = "application/json" }
+timeout = "5s"
+
+[[test.assertions]]
+type = "status_code_equals"
+value = 200
+
+[[test.assertions]]
+type = "response_time_lt"
+value = "1s"
+
+# Second test: LDAP search
+[[test]]
+name = "ldap-search"
+protocol = "ldap"
+concurrency = 5
+duration = "60s"
+
+[test.auth]
+type = "basic"
+username = "cn=admin,dc=example,dc=com"
+password = "adminpass"
+
+[test.ldap]
+url = "ldap://ldap.example.com:389"
+operation = "search"
+base_dn = "dc=example,dc=com"
+filter = "(objectClass=person)"
+scope = "subtree"
+attributes = ["cn", "mail"]
+
+[[test.assertions]]
+type = "ldap_min_entries"
+value = 1

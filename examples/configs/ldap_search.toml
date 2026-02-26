@@ -1,0 +1,34 @@
+[[test]]
+name = "ldap-user-lookup"
+protocol = "ldap"
+concurrency = 10
+iterations = 5000
+
+[test.auth]
+type = "basic"
+username = "cn=loadtest,dc=example,dc=com"
+password = "@vault:ldap_bind_password"
+
+[test.ldap]
+url = "ldaps://ldap.example.com:636"
+operation = "search"
+base_dn = "ou=people,dc=example,dc=com"
+filter = "(uid=testuser*)"
+scope = "subtree"
+attributes = ["cn", "mail", "uid"]
+
+[test.ldap.tls]
+verify_certificates = true
+
+[[test.assertions]]
+type = "response_time_lt"
+value = "100ms"
+
+[[test.assertions]]
+type = "ldap_min_entries"
+value = 1
+
+[[test.assertions]]
+type = "ldap_attribute_contains"
+attribute = "mail"
+value = "@example.com"
