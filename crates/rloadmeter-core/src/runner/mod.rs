@@ -6,6 +6,8 @@ use std::path::Path;
 
 use rlt::cli::BenchCli;
 
+use std::sync::atomic::Ordering;
+
 use crate::adapter::registry::{build_adapter_callbacks, build_adapter_callbacks_for_validation};
 use crate::auth::SharedAuth;
 use crate::config::load_config;
@@ -58,6 +60,7 @@ async fn run_single_test(test: &TestConfig, quit_manually: bool) -> anyhow::Resu
 
     let callbacks = build_adapter_callbacks(test, shared_auth.context.clone())?;
     let assertion_stats = callbacks.assertion_stats.clone();
+    let iteration_counters = callbacks.iteration_counters.clone();
 
     if !test.assertions.is_empty() {
         tracing::info!(
@@ -70,6 +73,18 @@ async fn run_single_test(test: &TestConfig, quit_manually: bool) -> anyhow::Resu
     let suite = DynamicBenchSuite { callbacks };
     let bench_cli = build_bench_cli(test, quit_manually)?;
     rlt::cli::run(bench_cli, suite).await?;
+
+    // Log iteration summary
+    let total = iteration_counters.total.load(Ordering::Relaxed);
+    let passed = iteration_counters.passed.load(Ordering::Relaxed);
+    let failed = iteration_counters.failed.load(Ordering::Relaxed);
+    tracing::info!(
+        test = %test.name,
+        total_iterations = total,
+        passed = passed,
+        failed = failed,
+        "Test complete",
+    );
 
     // Print assertion report after rlt finishes
     if let Some(stats) = assertion_stats {

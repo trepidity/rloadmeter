@@ -285,6 +285,7 @@ fn evaluate_single(
 
         // LDAP assertions against HTTP data -> always fail
         CompiledAssertion::LdapMinEntries(_)
+        | CompiledAssertion::LdapExactEntries(_)
         | CompiledAssertion::LdapAttributeContains { .. }
         | CompiledAssertion::LdapBindSucceeds
         | CompiledAssertion::LdapContainsDn { .. } => AssertionResult {
@@ -313,6 +314,24 @@ fn evaluate_ldap(
                     None
                 } else {
                     Some(format!("Expected >= {} entries, got {}", min, count))
+                },
+            }
+        }
+
+        CompiledAssertion::LdapExactEntries(expected) => {
+            let count = ldap.entries.len() as u64;
+            let passed = count == *expected;
+            AssertionResult {
+                index,
+                name: assertion.display_name(),
+                passed,
+                message: if passed {
+                    None
+                } else {
+                    Some(format!(
+                        "Expected exactly {} entries, got {}",
+                        expected, count
+                    ))
                 },
             }
         }
@@ -736,6 +755,39 @@ mod tests {
 
         let resp_one = make_ldap_response(vec![("cn=a,dc=test", vec![])], 0);
         assert!(!set.evaluate(&resp_one).passed);
+    }
+
+    #[test]
+    fn test_ldap_exact_entries() {
+        let configs = vec![AssertionConfig::LdapExactEntries { value: 2 }];
+        let set = CompiledAssertionSet::compile(&configs, &AssertionOptions::default()).unwrap();
+
+        let resp_exact = make_ldap_response(
+            vec![
+                ("cn=a,dc=test", vec![("cn", vec!["a"])]),
+                ("cn=b,dc=test", vec![("cn", vec!["b"])]),
+            ],
+            0,
+        );
+        assert!(set.evaluate(&resp_exact).passed);
+
+        let resp_fewer = make_ldap_response(vec![("cn=a,dc=test", vec![])], 0);
+        assert!(!set.evaluate(&resp_fewer).passed);
+        assert!(set.evaluate(&resp_fewer).results[0]
+            .message
+            .as_ref()
+            .unwrap()
+            .contains("Expected exactly 2 entries, got 1"));
+
+        let resp_more = make_ldap_response(
+            vec![
+                ("cn=a,dc=test", vec![]),
+                ("cn=b,dc=test", vec![]),
+                ("cn=c,dc=test", vec![]),
+            ],
+            0,
+        );
+        assert!(!set.evaluate(&resp_more).passed);
     }
 
     #[test]

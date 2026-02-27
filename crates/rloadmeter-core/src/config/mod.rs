@@ -123,6 +123,7 @@ fn validate_assertion_protocol(
     let is_ldap_assertion = matches!(
         assertion,
         AssertionConfig::LdapMinEntries { .. }
+            | AssertionConfig::LdapExactEntries { .. }
             | AssertionConfig::LdapAttributeContains { .. }
             | AssertionConfig::LdapBindSucceeds
             | AssertionConfig::LdapContainsDn { .. }

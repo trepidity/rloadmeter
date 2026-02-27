@@ -12,6 +12,9 @@ pub struct RunArgs {
     /// Keep the TUI open after the test finishes (press 'q' to quit)
     #[arg(long)]
     pub quit_manually: bool,
+    /// Write log output to a file instead of stderr (avoids TUI conflicts)
+    #[arg(long)]
+    pub log_file: Option<PathBuf>,
 }
 
 impl RunArgs {

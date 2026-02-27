@@ -49,3 +49,28 @@ pub enum ResponseData {
     Http(HttpResponseData),
     Ldap(LdapResponseData),
 }
+
+impl ResponseData {
+    /// One-line summary for failure logging. Body truncated to 200 bytes.
+    pub fn summary(&self) -> String {
+        match self {
+            ResponseData::Http(http) => {
+                let body_preview = String::from_utf8_lossy(&http.body[..http.body.len().min(200)]);
+                format!(
+                    "status={}, duration={}ms, body[..200]=\"{}\"",
+                    http.status_code,
+                    http.duration.as_millis(),
+                    body_preview.escape_default(),
+                )
+            }
+            ResponseData::Ldap(ldap) => {
+                format!(
+                    "result_code={}, entries={}, duration={}ms",
+                    ldap.result_code,
+                    ldap.entries.len(),
+                    ldap.duration.as_millis(),
+                )
+            }
+        }
+    }
+}

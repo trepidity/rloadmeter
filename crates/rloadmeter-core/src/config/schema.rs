@@ -94,6 +94,9 @@ pub enum AssertionConfig {
     LdapMinEntries {
         value: u64,
     },
+    LdapExactEntries {
+        value: u64,
+    },
     LdapAttributeContains {
         attribute: String,
         value: String,
@@ -131,6 +134,8 @@ pub struct AssertionOptions {
     pub abort_threshold: Option<f64>,
     #[serde(default)]
     pub on_failure: AssertionFailureAction,
+    #[serde(default)]
+    pub log_failures: bool,
 }
 
 fn default_concurrency() -> u32 {

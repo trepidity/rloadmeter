@@ -49,6 +49,7 @@ pub enum CompiledAssertion {
     },
     // LDAP
     LdapMinEntries(u64),
+    LdapExactEntries(u64),
     LdapAttributeContains {
         attribute: String,
         value: String,
@@ -101,6 +102,7 @@ impl CompiledAssertion {
                 None => format!("header_contains({})", header),
             },
             Self::LdapMinEntries(n) => format!("ldap_min_entries({})", n),
+            Self::LdapExactEntries(n) => format!("ldap_exact_entries({})", n),
             Self::LdapAttributeContains { attribute, value } => {
                 format!("ldap_attribute_contains({}, {})", attribute, value)
             }
@@ -226,6 +228,9 @@ fn compile_single(config: &AssertionConfig) -> anyhow::Result<CompiledAssertion>
             })
         }
         AssertionConfig::LdapMinEntries { value } => Ok(CompiledAssertion::LdapMinEntries(*value)),
+        AssertionConfig::LdapExactEntries { value } => {
+            Ok(CompiledAssertion::LdapExactEntries(*value))
+        }
         AssertionConfig::LdapAttributeContains { attribute, value } => {
             Ok(CompiledAssertion::LdapAttributeContains {
                 attribute: attribute.clone(),
@@ -377,6 +382,7 @@ mod tests {
             },
             AssertionConfig::ResponseTimeLt { value: "1s".into() },
             AssertionConfig::LdapMinEntries { value: 1 },
+            AssertionConfig::LdapExactEntries { value: 5 },
             AssertionConfig::LdapAttributeContains {
                 attribute: "mail".into(),
                 value: "@example.com".into(),
@@ -387,7 +393,7 @@ mod tests {
             },
         ];
         let set = CompiledAssertionSet::compile(&configs, &default_options()).unwrap();
-        assert_eq!(set.len(), 15);
+        assert_eq!(set.len(), 16);
     }
 
     #[test]

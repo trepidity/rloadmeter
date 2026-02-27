@@ -1,4 +1,5 @@
 use std::num::NonZeroU32;
+use std::sync::atomic::Ordering;
 
 use rlt::cli::BenchCli;
 use tokio::task::JoinSet;
@@ -72,10 +73,23 @@ async fn run_one(test: &TestConfig, quit_manually: bool) -> anyhow::Result<()> {
     let shared_auth = SharedAuth::from_config(test.auth.as_ref()).await?;
     let callbacks = build_adapter_callbacks(test, shared_auth.context.clone())?;
     let assertion_stats = callbacks.assertion_stats.clone();
+    let iteration_counters = callbacks.iteration_counters.clone();
 
     let suite = DynamicBenchSuite { callbacks };
     let bench_cli = build_bench_cli_quiet(test, quit_manually)?;
     rlt::cli::run(bench_cli, suite).await?;
+
+    // Log iteration summary
+    let total = iteration_counters.total.load(Ordering::Relaxed);
+    let passed = iteration_counters.passed.load(Ordering::Relaxed);
+    let failed = iteration_counters.failed.load(Ordering::Relaxed);
+    tracing::info!(
+        test = %test.name,
+        total_iterations = total,
+        passed = passed,
+        failed = failed,
+        "Test complete",
+    );
 
     // Print assertion report
     if let Some(stats) = assertion_stats {
